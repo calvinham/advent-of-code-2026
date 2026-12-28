@@ -1,0 +1,25 @@
+{
+  "name": "advent-of-code-2026",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Advent of Code 2026 solutions in TypeScript",
+  "scripts": {
+    "new": "tsx scripts/new-day.ts",
+    "fetch": "tsx scripts/fetch-input.ts",
+    "day": "tsx scripts/run.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "prettier": "^3.4.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "packageManager": "pnpm@8.10.2"
+}
