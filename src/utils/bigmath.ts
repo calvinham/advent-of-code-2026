@@ -1,86 +1,107 @@
-// Helpers for native bigint, for puzzles whose answers exceed Number.MAX_SAFE_INTEGER (2^53 - 1).
-// Use bigint literals (1n) or BigInt(x). Mixing bigint and number throws, so convert at the edges.
+// Arbitrary-precision math via bignumber.js, for answers beyond Number.MAX_SAFE_INTEGER (2^53 - 1)
+// or anything needing exact decimals. Construct with big(x) and read results with .toString() / .toFixed().
+import BigNumber from "bignumber.js";
 
-export function sumBig(xs: Iterable<bigint>): bigint {
-  let total = 0n;
-  for (const x of xs) total += x;
+export { BigNumber };
+
+export type BigInput = BigNumber.Value;
+
+/** Shorthand constructor: big(5), big("123456789012345678901234567890"). */
+export function big(x: BigInput): BigNumber {
+  return new BigNumber(x);
+}
+
+export function sumBig(xs: Iterable<BigInput>): BigNumber {
+  let total = big(0);
+  for (const x of xs) total = total.plus(x);
   return total;
 }
 
-export function productBig(xs: Iterable<bigint>): bigint {
-  let total = 1n;
-  for (const x of xs) total *= x;
+export function productBig(xs: Iterable<BigInput>): BigNumber {
+  let total = big(1);
+  for (const x of xs) total = total.times(x);
   return total;
 }
 
-export function absBig(n: bigint): bigint {
-  return n < 0n ? -n : n;
+export function maxBig(xs: Iterable<BigInput>): BigNumber {
+  return BigNumber.max(...[...xs]);
 }
 
-export function gcdBig(a: bigint, b: bigint): bigint {
-  a = absBig(a);
-  b = absBig(b);
-  while (b !== 0n) [a, b] = [b, a % b];
-  return a;
+export function minBig(xs: Iterable<BigInput>): BigNumber {
+  return BigNumber.min(...[...xs]);
 }
 
-export function lcmBig(a: bigint, b: bigint): bigint {
-  if (a === 0n || b === 0n) return 0n;
-  return absBig(a / gcdBig(a, b)) * absBig(b);
+export function gcdBig(a: BigInput, b: BigInput): BigNumber {
+  let x = big(a).abs();
+  let y = big(b).abs();
+  while (!y.isZero()) [x, y] = [y, x.mod(y)];
+  return x;
+}
+
+export function lcmBig(a: BigInput, b: BigInput): BigNumber {
+  const x = big(a);
+  const y = big(b);
+  if (x.isZero() || y.isZero()) return big(0);
+  return x.div(gcdBig(x, y)).times(y).abs();
 }
 
 /** LCM of many values; the classic "when do all cycles line up" answer. */
-export function lcmAll(xs: Iterable<bigint | number>): bigint {
-  let acc = 1n;
-  for (const x of xs) acc = lcmBig(acc, BigInt(x));
+export function lcmAll(xs: Iterable<BigInput>): BigNumber {
+  let acc = big(1);
+  for (const x of xs) acc = lcmBig(acc, x);
   return acc;
 }
 
 /** Modulo that is always non-negative for positive m. */
-export function modBig(n: bigint, m: bigint): bigint {
-  return ((n % m) + m) % m;
+export function modBig(n: BigInput, m: BigInput): BigNumber {
+  const mm = big(m);
+  return big(n).mod(mm).plus(mm).mod(mm);
 }
 
-/** (base ** exp) % m without overflowing intermediate values. */
-export function modPow(base: bigint, exp: bigint, m: bigint): bigint {
-  let result = 1n;
-  base = modBig(base, m);
-  while (exp > 0n) {
-    if (exp & 1n) result = (result * base) % m;
-    base = (base * base) % m;
-    exp >>= 1n;
+/** (base ** exp) % m without overflowing intermediate values. Integers only. */
+export function modPow(base: BigInput, exp: BigInput, m: BigInput): BigNumber {
+  const mm = big(m);
+  let result = big(1);
+  let b = modBig(base, mm);
+  let e = big(exp);
+  while (e.isGreaterThan(0)) {
+    if (e.mod(2).isEqualTo(1)) result = result.times(b).mod(mm);
+    b = b.times(b).mod(mm);
+    e = e.idiv(2);
   }
   return result;
 }
 
 /** Modular inverse of a mod m (m prime or gcd(a, m) = 1). Throws if none exists. */
-export function modInverse(a: bigint, m: bigint): bigint {
-  let [oldR, r] = [modBig(a, m), m];
-  let [oldS, s] = [1n, 0n];
-  while (r !== 0n) {
-    const q = oldR / r;
-    [oldR, r] = [r, oldR - q * r];
-    [oldS, s] = [s, oldS - q * s];
+export function modInverse(a: BigInput, m: BigInput): BigNumber {
+  const mm = big(m);
+  let [oldR, r] = [modBig(a, mm), mm];
+  let [oldS, s] = [big(1), big(0)];
+  while (!r.isZero()) {
+    const q = oldR.idiv(r);
+    [oldR, r] = [r, oldR.minus(q.times(r))];
+    [oldS, s] = [s, oldS.minus(q.times(s))];
   }
-  if (oldR !== 1n) throw new Error(`${a} has no inverse mod ${m}`);
-  return modBig(oldS, m);
+  if (!oldR.isEqualTo(1))
+    throw new Error(`${big(a).toString()} has no inverse mod ${mm.toString()}`);
+  return modBig(oldS, mm);
 }
 
 /** Chinese Remainder Theorem for pairwise-coprime moduli. Returns the smallest x with x ≡ r_i (mod m_i). */
-export function crt(remainders: bigint[], moduli: bigint[]): bigint {
+export function crt(remainders: BigInput[], moduli: BigInput[]): BigNumber {
   if (remainders.length !== moduli.length)
     throw new Error("remainders and moduli differ in length");
   const M = productBig(moduli);
-  let x = 0n;
+  let x = big(0);
   for (let i = 0; i < moduli.length; i++) {
-    const mi = moduli[i]!;
-    const Mi = M / mi;
-    x += remainders[i]! * Mi * modInverse(Mi, mi);
+    const mi = big(moduli[i]!);
+    const Mi = M.idiv(mi);
+    x = x.plus(big(remainders[i]!).times(Mi).times(modInverse(Mi, mi)));
   }
   return modBig(x, M);
 }
 
-/** Extract all integers from a string as bigints. */
-export function bigInts(s: string): bigint[] {
-  return (s.match(/-?\d+/g) ?? []).map(BigInt);
+/** Extract all integers from a string as BigNumbers. */
+export function bigInts(s: string): BigNumber[] {
+  return (s.match(/-?\d+/g) ?? []).map(big);
 }
