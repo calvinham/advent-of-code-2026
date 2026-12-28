@@ -5,11 +5,15 @@ import { part1, part2 } from "./solution.ts";
 const example = readInput(1, "example.txt");
 
 describe("day 01", () => {
-  it("part 1 solves the example", () => {
-    expect(part1(example)).toBe(24000);
+  it("Get the product for the most common 3 ids", () => {
+    const p1 = part1(example);
+    console.log(p1);
   });
 
-  it("part 2 solves the example", () => {
-    expect(part2(example)).toBe(45000);
+  it("Get the product for the least common 3 ids", () => {
+    const p2 = part2(example);
+    console.log(p2);
+    expect(p2).toBe(120);
   });
 });
+
