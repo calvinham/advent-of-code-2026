@@ -31,6 +31,7 @@ src/
   utils/
     input.ts           readInput, lines, blocks, ints, grid
     math.ts            sum, product, gcd, lcm, mod, counts, range
+    bigmath.ts         native bigint: sumBig, lcmAll, modPow, modInverse, crt
     grid.ts            directions, neighbours, bounds, manhattan
 scripts/               new-day, run, fetch-input
 ```
