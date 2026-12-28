@@ -13,8 +13,6 @@ class Waypoints {
   
   static SEQ: WayPoint[] = ['r', 'o', 'y', 'g', 'b', 'v'];
 
-  // static LONGEST_SEQ: Waypoint[] = 
-  
   static COUNT = Waypoints.SEQ.length;
 
   static START: WayPoint = Waypoints.SEQ[0] ?? 'r';
@@ -43,7 +41,27 @@ class Waypoints {
     const reversed = seq.reverse();
     return [Waypoints.START, ...reversed.slice(0, Waypoints.COUNT - 1)];
   }
-  
+
+  getMaxDistance(path: WayPoint[]) {
+    const byMaxDist = this.sortWayPointsByMaxDistance();
+
+    const byWeight: WayPointMap<number> = byMaxDist.reduce((prev, curr, i) => {
+      const weight = (i * -1) + 6;
+      prev[curr] = weight;
+      return prev;
+    }, {} as WayPointMap<number>);
+
+    const sortedPath = path.sort((a, b) => {
+      const bWeight = byWeight[b];
+      const aWeight = byWeight[a];
+      return bWeight - aWeight;
+    });
+
+    const distance = this.getDistance(sortedPath);
+
+
+    return distance;
+  }
 }
 
 export function part1(input: string): number {
@@ -63,22 +81,5 @@ export function part2(input: string): number {
 
   const wp = new Waypoints();
 
-  const byMaxDist = wp.sortWayPointsByMaxDistance();
-
-  const byWeight: WayPointMap<number> = byMaxDist.reduce((prev, curr, i) => {
-    const weight = (i * -1) + 6;
-    prev[curr] = weight;
-    return prev;
-  }, {} as WayPointMap<number>);
-
-  const sortedPath = path.sort((a, b) => {
-    const bWeight = byWeight[b];
-    const aWeight = byWeight[a];
-    return bWeight - aWeight;
-  });
-
-  const distance = wp.getDistance(sortedPath);
-
-
-  return distance;
+  return wp.getMaxDistance(path);
 }
