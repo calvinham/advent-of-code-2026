@@ -1,44 +1,63 @@
 import { lines } from "../utils/input.ts";
 
-const VALS = {
-  'r': 0,
-  'o': 1,
-  'y': 2,
-  'g': 3,
-  'b': 4,
-  'v': 5
-} as const;
+type Waypoint = 'r' | 'o' | 'y' | 'g' | 'b' | 'v';
+class Waypoints {
+  static VALS = {
+    'r': 0,
+    'o': 1,
+    'y': 2,
+    'g': 3,
+    'b': 4,
+    'v': 5
+  } as const;
+  
+  static SEQ: Waypoint[] = ['r', 'o', 'y', 'g', 'b', 'v'];
 
-const WAYPOINT_COUNT = 6;
+  // static LONGEST_SEQ: Waypoint[] = 
+  
+  static COUNT = Waypoints.SEQ.length;
 
-type Waypoint = keyof typeof VALS;
+  static START: Waypoint = Waypoints.SEQ[0] ?? 'r';
 
-// const SEQ: Waypoint[] = ['r', 'o', 'y', 'g', 'b', 'v'];
+  getDistance(path: Waypoint[]) {
+    let prev: Waypoint = Waypoints.START;
+    let distance = 0;
 
-const START: Waypoint = 'r';
+    if (!path) return distance;
+
+    for (const [index, waypoint] of path.entries()) {
+      const prevVal = Waypoints.VALS[prev];
+      const val = Waypoints.VALS[waypoint];
+      
+      let dist = val - prevVal;
+      if (dist <= 0) dist += Waypoints.COUNT;
+      prev = waypoint;
+      distance += dist;
+    }
+
+    return distance;
+  }
+  
+}
 
 export function part1(input: string): number {
   const rows = lines(input);
   const path = rows?.[0]?.split("") as Waypoint[];
-  let prev: Waypoint = START;
-  let distance = 0;
+ 
+  const handler = new Waypoints();
 
-  if (!path) return distance;
-
-  for (const [index, waypoint] of path.entries()) {
-    const prevVal = VALS[prev];
-    const val = VALS[waypoint];
-    
-    let dist = val - prevVal;
-    if (dist <= 0) dist += WAYPOINT_COUNT;
-    prev = waypoint;
-    distance += dist;
-  }
-
-  return distance;
+  return handler.getDistance(path);
 }
+
+// const MAX_DIST_ORDER: Waypoint[] = ['r', 'v', 'b', 'g', 'y', 'o'];
 
 export function part2(input: string): number {
   const rows = lines(input);
-  return rows.length;
+  const path = rows?.[0]?.split("") as Waypoint[];
+
+
+
+
+
+  return 0;
 }
