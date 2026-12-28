@@ -1,6 +1,6 @@
 import { lines } from "../utils/input.ts";
 
-type Waypoint = 'r' | 'o' | 'y' | 'g' | 'b' | 'v';
+type WayPoint = 'r' | 'o' | 'y' | 'g' | 'b' | 'v';
 class Waypoints {
   static VALS = {
     'r': 0,
@@ -11,21 +11,21 @@ class Waypoints {
     'v': 5
   } as const;
   
-  static SEQ: Waypoint[] = ['r', 'o', 'y', 'g', 'b', 'v'];
+  static SEQ: WayPoint[] = ['r', 'o', 'y', 'g', 'b', 'v'];
 
   // static LONGEST_SEQ: Waypoint[] = 
   
   static COUNT = Waypoints.SEQ.length;
 
-  static START: Waypoint = Waypoints.SEQ[0] ?? 'r';
+  static START: WayPoint = Waypoints.SEQ[0] ?? 'r';
 
-  getDistance(path: Waypoint[]) {
-    let prev: Waypoint = Waypoints.START;
+  getDistance(path: WayPoint[]) {
+    let prev: WayPoint = Waypoints.START;
     let distance = 0;
 
-    if (!path) return distance;
+    if (!path || !path.length) return distance;
 
-    for (const [index, waypoint] of path.entries()) {
+    for (const waypoint of path) {
       const prevVal = Waypoints.VALS[prev];
       const val = Waypoints.VALS[waypoint];
       
@@ -37,27 +37,48 @@ class Waypoints {
 
     return distance;
   }
+
+  sortWayPointsByMaxDistance() {
+    const seq = [...Waypoints.SEQ];
+    const reversed = seq.reverse();
+    return [Waypoints.START, ...reversed.slice(0, Waypoints.COUNT - 1)];
+  }
   
 }
 
 export function part1(input: string): number {
   const rows = lines(input);
-  const path = rows?.[0]?.split("") as Waypoint[];
+  const path = rows?.[0]?.split("") as WayPoint[];
  
   const handler = new Waypoints();
 
   return handler.getDistance(path);
 }
 
-// const MAX_DIST_ORDER: Waypoint[] = ['r', 'v', 'b', 'g', 'y', 'o'];
+type WayPointMap<T> = Record<WayPoint, T>;
 
 export function part2(input: string): number {
   const rows = lines(input);
-  const path = rows?.[0]?.split("") as Waypoint[];
+  const path = rows?.[0]?.split("") as WayPoint[];
+
+  const wp = new Waypoints();
+
+  const byMaxDist = wp.sortWayPointsByMaxDistance();
+
+  const byWeight: WayPointMap<number> = byMaxDist.reduce((prev, curr, i) => {
+    const weight = (i * -1) + 6;
+    prev[curr] = weight;
+    return prev;
+  }, {} as WayPointMap<number>);
+
+  const sortedPath = path.sort((a, b) => {
+    const bWeight = byWeight[b];
+    const aWeight = byWeight[a];
+    return bWeight - aWeight;
+  });
+
+  const distance = wp.getDistance(sortedPath);
 
 
-
-
-
-  return 0;
+  return distance;
 }
